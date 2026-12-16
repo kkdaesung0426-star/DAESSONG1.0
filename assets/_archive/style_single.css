@@ -1,0 +1,405 @@
+:root {
+  --pet-h: 300px;
+  --ink: #17161a;
+  --cream: #fffdf5;
+  --yellow: #ffd84d;
+  --beat: 520ms;                        /* 一拍的时长，BPM≈115 */
+  --bar: calc(var(--beat) * 8);         /* 一小节 = 8 拍 */
+  --foot: 84.70%;                       /* 角色图里"接地点"的比例（440/520），旋转/错切以此为轴 */
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", sans-serif;
+  cursor: default;
+}
+
+.stage {
+  position: fixed;
+  inset: 0;
+}
+
+/* ---------- 角色层 ---------- */
+.sway {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+}
+
+.step, .bob {
+  transform-origin: 50% var(--foot);
+  will-change: transform;
+}
+
+#pet {
+  display: block;
+  height: var(--pet-h);
+  width: auto;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.16));
+  transition: filter 0.3s ease;
+}
+
+/* ---------- 聚光灯（贴在脚底的一圈暖光，代替原来的舞台） ---------- */
+.spot {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--pet-h) * 0.1435);
+  width: calc(var(--pet-h) * 0.72);
+  height: calc(var(--pet-h) * 0.15);
+  transform: translateX(-50%) scale(0.7);
+  background: radial-gradient(ellipse at center, rgba(255, 226, 120, 0.42), rgba(255, 226, 120, 0) 68%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 0.5s ease, transform 0.6s ease;
+}
+
+.acting .spot {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+  animation: spot-pulse var(--beat) ease-out infinite;
+}
+
+@keyframes spot-pulse {
+  0%   { opacity: 0.9;  transform: translateX(-50%) scale(1.02); }
+  60%  { opacity: 0.55; transform: translateX(-50%) scale(0.96); }
+  100% { opacity: 0.9;  transform: translateX(-50%) scale(1.02); }
+}
+
+/* ---------- 地面投影（贴着脚底的一小片柔光，让角色不像悬空） ---------- */
+.shadow {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--pet-h) * 0.1435);
+  width: calc(var(--pet-h) * 0.42);
+  height: 12px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0) 72%);
+  filter: blur(1.5px);
+  pointer-events: none;
+  z-index: 0;
+  animation: shadow-breathe 2.6s ease-in-out infinite;
+}
+
+@keyframes shadow-breathe {
+  0%, 100% { opacity: 0.85; transform: translateX(-50%) scaleX(1); }
+  50%      { opacity: 0.6;  transform: translateX(-50%) scaleX(0.94); }
+}
+
+/* =========================================================
+   待机：轻微呼吸（幅度很小，像站着放松）
+   ========================================================= */
+.step { animation: idle-step 5.6s ease-in-out infinite; }
+.bob  { animation: idle-bob 2.8s ease-in-out infinite; }
+
+@keyframes idle-step {
+  0%, 100% { transform: rotate(-1deg) translateX(-0.6px); }
+  50%      { transform: rotate(1deg) translateX(0.6px); }
+}
+
+@keyframes idle-bob {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  48%      { transform: translateY(calc(var(--pet-h) * -0.008)) scale(0.996, 1.004); }
+}
+
+/* =========================================================
+   唱歌：两拍一个来回的抒情摇摆 + 每拍一下的胸腔起伏
+   ========================================================= */
+.singing .step { animation: sing-step calc(var(--beat) * 2) ease-in-out infinite; }
+.singing .bob  { animation: sing-bob var(--beat) ease-out infinite; }
+
+@keyframes sing-step {
+  /* 同样用 skewX 做左右倾，保证脚底不离开台面 */
+  0%   { transform: skewX(-1.8deg) rotate(-0.8deg) translate(-2px, 0); }
+  50%  { transform: skewX(1.8deg) rotate(0.8deg) translate(2px, calc(var(--pet-h) * -0.012)); }
+  100% { transform: skewX(-1.8deg) rotate(-0.8deg) translate(-2px, 0); }
+}
+
+@keyframes sing-bob {
+  0%   { transform: scale(1.028, 0.972) translateY(1px); }
+  38%  { transform: scale(0.988, 1.016) translateY(calc(var(--pet-h) * -0.006)); }
+  100% { transform: scale(1, 1) translateY(0); }
+}
+
+/* =========================================================
+   跳舞：8 拍一小节
+   左踏步 → 弹起 → 右踏步 → 弹起 → 蹲 → 起跳 → 落地 → 站直
+   ========================================================= */
+.dancing .step { animation: dance-step var(--bar) cubic-bezier(0.42, 0, 0.58, 1) infinite; }
+.dancing .bob  { animation: dance-squash var(--bar) cubic-bezier(0.42, 0, 0.58, 1) infinite; }
+.dancing .shadow { animation: shadow-dance var(--bar) ease-in-out infinite; }
+/* 舞台已整体移除，落地感全靠角色自己的下移与压扁体现。 */
+
+@keyframes dance-step {
+  /* 倾斜用 skewX 而不是 rotate：错切不改变 y，脚底那条线永远贴在台面上。
+     rotate 会让脚底一角扎进台面（舞台已分层，扎进去就露馅了）。
+     每拍"快速到位 → 短暂 hold"，才有踩点感；蹲与跳主要靠压缩/拉伸。 */
+  0%     { transform: skewX(0deg) rotate(0deg) translate(0, 0); }
+  8%     { transform: skewX(-4.2deg) rotate(-2deg) translate(-9px, -2px); }
+  14%    { transform: skewX(-3.4deg) rotate(-1.6deg) translate(-8px, -1px); }
+  22%    { transform: skewX(0deg) rotate(0deg) translate(0, 0); }
+  30%    { transform: skewX(4.2deg) rotate(2deg) translate(9px, -2px); }
+  36%    { transform: skewX(3.4deg) rotate(1.6deg) translate(8px, -1px); }
+  44%    { transform: skewX(0deg) rotate(0deg) translate(0, 0); }
+  52%    { transform: skewX(0deg) rotate(0deg) translate(0, 0); }
+  58%    { transform: skewX(0deg) rotate(0deg) translate(0, 0); }
+  66%    { transform: skewX(-1deg) rotate(0deg) translate(0, calc(var(--pet-h) * -0.02)); }
+  74%    { transform: skewX(-1deg) rotate(0deg) translate(0, calc(var(--pet-h) * -0.024)); }
+  82%    { transform: skewX(0deg) rotate(0deg) translate(0, 0); }
+  88%    { transform: skewX(1deg) rotate(0deg) translate(0, 1px); }
+  100%   { transform: skewX(0deg) rotate(0deg) translate(0, 0); }
+}
+
+@keyframes dance-squash {
+  0%     { transform: scale(1, 1); }
+  8%     { transform: scale(1.05, 0.955); }
+  14%    { transform: scale(1.03, 0.975); }
+  22%    { transform: scale(0.985, 1.015); }
+  30%    { transform: scale(1.05, 0.955); }
+  36%    { transform: scale(1.03, 0.975); }
+  44%    { transform: scale(0.985, 1.015); }
+  52%    { transform: scale(1.09, 0.90); }
+  58%    { transform: scale(1.10, 0.89); }
+  66%    { transform: scale(0.93, 1.09); }
+  74%    { transform: scale(0.94, 1.08); }
+  82%    { transform: scale(1.11, 0.885); }
+  88%    { transform: scale(1.05, 0.95); }
+  100%   { transform: scale(1, 1); }
+}
+
+@keyframes shadow-dance {
+  0%, 44%, 100% { transform: translateX(-50%) scaleX(1); opacity: 0.8; }
+  52%, 58%      { transform: translateX(-50%) scaleX(1.1); opacity: 0.95; }
+  66%, 74%      { transform: translateX(-50%) scaleX(0.74); opacity: 0.42; }
+  82%           { transform: translateX(-50%) scaleX(1.14); opacity: 1; }
+  88%           { transform: translateX(-50%) scaleX(1.04); opacity: 0.9; }
+}
+
+/* =========================================================
+   交互：跳一下 / 转个圈
+   ========================================================= */
+.jumping .step { animation: jump-step 0.62s cubic-bezier(0.3, 0.9, 0.35, 1); }
+.jumping .bob  { animation: jump-bob 0.62s cubic-bezier(0.3, 0.9, 0.35, 1); }
+
+@keyframes jump-step {
+  /* 抬升幅度压在台面顶面椭圆之内，脚底切面就不会露出台面外 */
+  0%   { transform: translateY(0); }
+  26%  { transform: translateY(calc(var(--pet-h) * -0.052)); }
+  56%  { transform: translateY(calc(var(--pet-h) * -0.016)); }
+  100% { transform: translateY(0); }
+}
+@keyframes jump-bob {
+  0%   { transform: scale(1.08, 0.90); }
+  26%  { transform: scale(0.90, 1.14); }
+  56%  { transform: scale(1.03, 0.97); }
+  76%  { transform: scale(1.08, 0.91); }
+  100% { transform: scale(1, 1); }
+}
+
+.spinning .step { animation: spin-step 0.92s cubic-bezier(0.4, 0, 0.2, 1); }
+@keyframes spin-step {
+  /* 转身时抬一点，免得脚底扫过台面 */
+  0%   { transform: rotate(0deg) translateY(0) scale(1); }
+  45%  { transform: rotate(190deg) translateY(calc(var(--pet-h) * -0.055)) scale(1.05); }
+  100% { transform: rotate(360deg) translateY(0) scale(1); }
+}
+
+/* =========================================================
+   睡觉
+   ========================================================= */
+.sleeping .step { animation: sleep-step 7s ease-in-out infinite; }
+.sleeping .bob  { animation: sleep-bob 4.4s ease-in-out infinite; }
+.sleeping #pet  { filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.12)) saturate(0.8) brightness(0.96); }
+.sleeping .shadow { animation: shadow-sleep 4.4s ease-in-out infinite; }
+
+@keyframes sleep-step {
+  0%, 100% { transform: skewX(-3.4deg) rotate(-1.6deg) translateX(-3px); }
+  50%      { transform: skewX(-2.6deg) rotate(-1.2deg) translateX(-2px); }
+}
+@keyframes sleep-bob {
+  0%, 100% { transform: translateY(0) scale(1.012, 0.986); }
+  50%      { transform: translateY(2px) scale(0.99, 1.014); }
+}
+@keyframes shadow-sleep {
+  0%, 100% { transform: translateX(-50%) scaleX(0.92); opacity: 0.6; }
+  50%      { transform: translateX(-50%) scaleX(0.98); opacity: 0.72; }
+}
+
+/* 拖拽中：静止并轻微倾斜 */
+.dragging .step { animation: none; transform: rotate(3deg) scale(1.02); }
+.dragging .bob  { animation: none; transform: translateY(-2px); }
+.dragging #pet  { filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.26)); }
+
+/* ---------- 踏步光圈 ---------- */
+.rings {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.foot-ring {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--pet-h) * 0.1538 + 6px);  /* 接地点 = 440/520，与 --foot 对齐 */
+  width: calc(var(--pet-h) * 0.26);
+  height: calc(var(--pet-h) * 0.062);
+  margin-left: calc(var(--pet-h) * -0.13);
+  border-radius: 50%;
+  border: 2px solid rgba(255, 213, 92, 0.85);
+  box-shadow: 0 0 6px rgba(255, 213, 92, 0.5);
+  animation: ring-spread 0.55s ease-out forwards;
+}
+
+@keyframes ring-spread {
+  0%   { transform: scale(0.35); opacity: 0.9; border-width: 3px; }
+  100% { transform: scale(1.6);  opacity: 0;   border-width: 0.8px; }
+}
+
+/* ---------- 对话气泡 ---------- */
+.bubble {
+  position: absolute;
+  bottom: calc(var(--pet-h) * 0.855 + 10px);
+  left: 50%;
+  transform: translate(-50%, 8px) scale(0.88);
+  width: max-content;
+  max-width: calc(100vw - 26px);
+  padding: 7px 12px 8px;
+  background: var(--cream);
+  border: 2.5px solid var(--ink);
+  border-radius: 15px;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  white-space: pre-wrap;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.16);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.2, 1.4, 0.4, 1);
+  z-index: 30;
+}
+
+.bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  margin-left: 6px;
+  width: 0;
+  height: 0;
+  border-left: 8px solid transparent;
+  border-right: 0 solid transparent;
+  border-top: 10px solid var(--ink);
+}
+.bubble::before {
+  content: "";
+  position: absolute;
+  bottom: -5.5px;
+  left: 50%;
+  margin-left: 7.5px;
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 0 solid transparent;
+  border-top: 8px solid var(--cream);
+  z-index: 1;
+}
+
+.bubble.show {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+/* 卡拉OK式逐字点亮 */
+.bubble .k {
+  opacity: 0.22;
+  transition: opacity 0.16s ease;
+}
+.bubble .k.on { opacity: 1; }
+
+/* ---------- 音符 ---------- */
+#notes, .zzz {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.note {
+  position: absolute;
+  bottom: calc(var(--pet-h) * 0.26);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--yellow);
+  -webkit-text-stroke: 1.1px rgba(20, 18, 24, 0.6);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.28);
+  animation: float-up var(--dur, 4s) ease-out forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes float-up {
+  0%   { transform: translate(0, 0) scale(0.4) rotate(0deg); opacity: 0; }
+  14%  { opacity: 0.95; }
+  70%  { opacity: 0.9; }
+  100% { transform: translate(var(--dx, 10px), calc(var(--pet-h) * -0.82)) scale(1.12) rotate(var(--rot, 12deg)); opacity: 0; }
+}
+
+/* ---------- 麦克风声波 ---------- */
+.micw {
+  position: absolute;
+  left: 63%;
+  bottom: calc(var(--pet-h) * 0.43);
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 206, 60, 0.95);
+  box-shadow: 0 0 5px rgba(255, 206, 60, 0.55);
+  animation: ring-out 0.62s ease-out forwards;
+}
+
+@keyframes ring-out {
+  0%   { transform: scale(0.35); opacity: 0.9; border-width: 2.6px; }
+  100% { transform: scale(2.4); opacity: 0; border-width: 0.6px; }
+}
+
+.zzz-item {
+  position: absolute;
+  right: calc(50% - var(--pet-h) * 0.24);
+  bottom: calc(var(--pet-h) * 0.62);
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  text-shadow: 0 0 3px rgba(20, 20, 30, 0.65), 0 1px 2px rgba(20, 20, 30, 0.5);
+  animation: zzz-up 3.4s ease-out forwards;
+}
+
+@keyframes zzz-up {
+  0%   { transform: translate(0, 0) scale(0.6); opacity: 0; }
+  20%  { opacity: 0.9; }
+  100% { transform: translate(16px, -54px) scale(1.25); opacity: 0; }
+}

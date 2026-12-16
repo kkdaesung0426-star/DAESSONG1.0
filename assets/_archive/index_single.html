@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'" />
+  <title>唱歌的小老虎</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="stage" class="stage">
+    <div id="spot" class="spot"></div>
+    <div id="shadow" class="shadow"></div>
+    <div id="notes" class="notes"></div>
+
+    <!-- 踏步光圈：每一拍从脚底扩散一次 -->
+    <div id="rings" class="rings"></div>
+
+    <!-- 角色层：step 管位移/倾角，bob 管挤压拉伸 -->
+    <div id="sway" class="sway">
+      <div id="step" class="step">
+        <div id="bob" class="bob">
+          <img id="pet" src="assets/char.png" alt="唱歌的小老虎" draggable="false" />
+        </div>
+      </div>
+    </div>
+
+    <div id="micw" class="micw"></div>
+    <div id="bubble" class="bubble"><span id="bubble-text"></span></div>
+    <div id="zzz" class="zzz"></div>
+  </div>
+  <script src="assets/hitmask.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

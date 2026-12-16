@@ -1,0 +1,14 @@
+{
+  "name": "desktop-pet-singing-tiger",
+  "version": "1.0.0",
+  "description": "DAESSONG · 桌面宠物",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "author": "张雅致琪",
+  "license": "ISC",
+  "dependencies": {
+    "electron": "^45.7.0"
+  }
+}

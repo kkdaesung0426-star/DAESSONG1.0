@@ -1,0 +1,17 @@
+# 依赖与运行时（不提交到 Git；从 GitHub 克隆后执行 npm install 生成）
+node_modules/
+
+# 测试抓帧与临时输出
+tests/_frames/
+_frames/
+*.log
+*.miora
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 系统杂项
+.DS_Store
+Thumbs.db
+desktop.ini

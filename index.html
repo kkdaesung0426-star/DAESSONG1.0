@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'" />
+  <title>DAESSONG</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 默认形态是「站立」（form-stand），所以这里直接带上类名，
+       避免启动瞬间先闪一下拿话筒版；若配置里是别的形态，renderer 会改掉 -->
+  <div id="stage" class="stage form-stand">
+    <div id="spot" class="spot"></div>
+    <div id="shadow" class="shadow"></div>
+    <div id="notes" class="notes"></div>
+
+    <!-- 踏步光圈：每一拍从接地点扩散一次 -->
+    <div id="rings" class="rings"></div>
+
+    <!-- 角色层：step 管位移/倾角，bob 管挤压拉伸 -->
+    <div id="sway" class="sway">
+      <div id="step" class="step">
+        <div id="bob" class="bob">
+          <!-- rig：十个部件按原画坐标绝对定位，各自绕自己的关节转动
+               层级由 z-index 决定，顺序与原画的遮挡关系一致。
+               里面并存两套 rigset（形态），同时只显示一套：
+               .rig-mic 拿话筒版 / .rig-stand 站立版（另拆的图层） -->
+          <div id="pet" class="rig" role="img" aria-label="DAESSONG">
+
+            <div class="rigset rig-mic">
+              <img class="pt p-tail"   src="assets/parts/10_tail.png"   alt="" draggable="false" />
+              <img class="pt p-foot-l" src="assets/parts/04_foot_l.png" alt="" draggable="false" />
+              <img class="pt p-body"   src="assets/parts/01_body.png"   alt="" draggable="false" />
+              <!-- 斜带：旧拿话筒图层里没拆这一层，直接借用站立版拆出来的 10_sash.png
+                   （同一张 409×520 画布，位置天然对齐）。层级按用户指定：
+                   压在身体、右腿之上，被左臂组（g-arm-r：左大臂 + 话筒 + 左小臂）压住，
+                   见 style.css 的 .rig-mic .p-sash。 -->
+              <img class="pt p-sash"   src="assets/forms/stand/10_sash.png" alt="" draggable="false" />
+
+              <!-- 头 = 一个组：整组绕脖子转，组内的五官盖在头图上。
+                   拿话筒版的脸是画死的（鼻子烘在头图里），唱歌要张嘴就必须
+                   让鼻子重新盖到嘴上面：把原图那颗鼻子原样抠成一个透明图层
+                   （13_nose_mic.png，像素与原图完全一致），挂在嘴上面，
+                   嘴的上沿就「塞进鼻子底下」——鼻子和嘴连成一体，没有白块。 -->
+              <div class="grp p-head">
+                <img class="pt f-base"  src="assets/parts/02_head.png"      alt="" draggable="false" />
+                <img class="pt f-mouth" src="assets/parts/11_mouth.png"    alt="" draggable="false" />
+                <img class="pt f-nose"  src="assets/parts/13_nose_mic.png" alt="" draggable="false" />
+              </div>
+              <img class="pt p-foot-r" src="assets/parts/03_foot_r.png" alt="" draggable="false" />
+
+              <!-- 手臂分组：组绕肩转，组内的手/话筒刚性跟随，不会脱节 -->
+              <div class="grp g-arm-l">
+                <img class="pt p-arm-l" src="assets/parts/05_arm_l.png" alt="" draggable="false" />
+                <img class="pt p-hand-l" src="assets/parts/06_hand_l.png" alt="" draggable="false" />
+              </div>
+
+              <div class="grp g-arm-r">
+                <img class="pt p-arm-r" src="assets/parts/07_arm_r.png" alt="" draggable="false" />
+                <img class="pt p-mic"   src="assets/parts/08_mic.png"   alt="" draggable="false" />
+                <img class="pt p-hand-r" src="assets/parts/09_hand_r.png" alt="" draggable="false" />
+              </div>
+            </div>
+
+            <!-- 站立版：同一套类名（p-head / p-tail …），只有 transform-origin 不同，
+                 所以动作关键帧、状态机全部沿用，不用复制一遍 -->
+            <div class="rigset rig-stand">
+              <img class="pt p-tail"   src="assets/forms/stand/09_tail.png"   alt="" draggable="false" />
+              <img class="pt p-foot-l" src="assets/forms/stand/04_foot_l.png" alt="" draggable="false" />
+              <img class="pt p-body"   src="assets/forms/stand/01_body.png"   alt="" draggable="false" />
+              <img class="pt p-sash"   src="assets/forms/stand/10_sash.png"   alt="" draggable="false" />
+
+              <!-- 头 = 一个组：整组绕脖子转，组内五张脸按顺序盖上去：
+                   底头 → 闭眼(弧线) → 睁眼(瞳孔) → 嘴 → 鼻子。
+                   鼻子压在最上面，嘴的上沿塞进鼻子底下一点，不整张露出来；
+                   瞳孔和闭眼弧线叠在同一位置，默认是闭眼（闭合状态是常态），
+                   只有 data-eyes='open' 的一瞬才显瞳孔 —— 那就是眨眼。 -->
+              <div class="grp p-head" data-eyes="closed">
+                <img class="pt f-base"   src="assets/forms/stand/02_head.png"      alt="" draggable="false" />
+                <img class="pt f-eye-c"  src="assets/forms/stand/12_eyes_closed.png" alt="" draggable="false" />
+                <img class="pt f-eye-o"  src="assets/forms/stand/11_eyes_open.png"   alt="" draggable="false" />
+                <img class="pt f-mouth"  src="assets/forms/stand/14_mouth.png"     alt="" draggable="false" />
+                <img class="pt f-nose"   src="assets/forms/stand/13_nose.png"      alt="" draggable="false" />
+              </div>
+              <img class="pt p-foot-r" src="assets/forms/stand/03_foot_r.png" alt="" draggable="false" />
+
+              <div class="grp g-arm-l">
+                <img class="pt p-arm-l"  src="assets/forms/stand/05_arm_l.png"  alt="" draggable="false" />
+                <!-- 肩部补缝层（v44）：站立版左臂已锁死不转，头部也改成绕「兜帽下巴 +
+                     大臂肩顶」的接缝点 (157,288) 纯转动；这张静态层只补拆层时被切掉的
+                     19px 共用黑线（x149..155 y288..292），垫在大臂之上、头之下，
+                     静止时与平帧一致，不会随动作转出多余黑块。由 make_shoulder_cap.py 生成。 -->
+                <img class="pt p-shoulder-cap" src="assets/forms/stand/00_shoulder_cap.png" alt="" draggable="false" />
+                <img class="pt p-hand-l" src="assets/forms/stand/06_hand_l.png" alt="" draggable="false" />
+              </div>
+
+              <div class="grp g-arm-r">
+                <img class="pt p-arm-r"  src="assets/forms/stand/07_arm_r.png"  alt="" draggable="false" />
+                <img class="pt p-hand-r" src="assets/forms/stand/08_hand_r.png" alt="" draggable="false" />
+              </div>
+            </div>
+
+            <!-- 坐姿·喝奶茶（assets/forms/milktea）：另画的一套坐姿图层。
+                 脸是画死的一整张（笑眼+鼻子在头图里），没有分五官层；
+                 握杯的手和奶茶杯放进同一个组 g-hold，吸一口时整组绕手腕
+                 轻轻抬起再放下，杯子和手不会脱节。 -->
+            <div class="rigset rig-sit">
+              <img class="pt p-tail"   src="assets/forms/milktea/09_tail.png"   alt="" draggable="false" />
+              <img class="pt p-body"   src="assets/forms/milktea/01_body.png"   alt="" draggable="false" />
+              <img class="pt p-foot-l" src="assets/forms/milktea/04_foot_l.png" alt="" draggable="false" />
+              <img class="pt p-foot-r" src="assets/forms/milktea/03_foot_r.png" alt="" draggable="false" />
+              <img class="pt p-arm-l"  src="assets/forms/milktea/05_arm_l.png"  alt="" draggable="false" />
+
+              <img class="pt p-arm-r"  src="assets/forms/milktea/07_arm_r.png"  alt="" draggable="false" />
+              <img class="pt p-hand-r" src="assets/forms/milktea/08_hand_r.png" alt="" draggable="false" />
+
+              <div class="grp p-head">
+                <img class="pt f-base" src="assets/forms/milktea/02_head.png" alt="" draggable="false" />
+              </div>
+
+              <div class="grp g-hold">
+                <img class="pt p-cup"    src="assets/forms/milktea/10_cup.png"    alt="" draggable="false" />
+                <img class="pt p-hand-l" src="assets/forms/milktea/06_hand_l.png" alt="" draggable="false" />
+              </div>
+            </div>
+
+            <!-- 睡姿·躺下睡觉（assets/forms/sleep）：用户手绘的整帧趴睡，
+                 没有拆分图层。鼻尖的睡泡泡一胀一缩 = 三张循环帧：
+                 s00=大、s01=中、s02=小；style.css 按 C→B→A→B 四步循环
+                 （从最小步起，接在「刚躺下」过渡末帧后面泡泡慢慢鼓起来）。 -->
+            <div class="rigset rig-sleep">
+              <img class="pt sl sl-a" src="assets/forms/sleep/s00.png" alt="" draggable="false" />
+              <img class="pt sl sl-b" src="assets/forms/sleep/s01.png" alt="" draggable="false" />
+              <img class="pt sl sl-c" src="assets/forms/sleep/s02.png" alt="" draggable="false" />
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 形态之间的逐帧过渡（用户手绘，409×520 全画布对齐，地面线 443）：
+         trans_sit/t00..t17   = 坐姿喝奶茶 → 站立
+         trans_sleep/t00..t18 = 刚醒趴睡 → 站立
+         trans_sing/t00..t08  = 拿话筒唱歌 → 放下话筒 → 站立
+         renderer 按需正放/倒放（其余组合经站台中转），播完再露出已静默切好的目标形态。 -->
+    <div id="trans" class="trans" aria-hidden="true">
+      <img id="trans-img" src="assets/forms/trans_sit/t00.png" alt="" draggable="false" />
+    </div>
+
+    <div id="micw" class="micw"></div>
+    <div id="bubble" class="bubble"><span id="bubble-text"></span></div>
+    <div id="zzz" class="zzz"></div>
+  </div>
+  <script src="assets/hitmask.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>
